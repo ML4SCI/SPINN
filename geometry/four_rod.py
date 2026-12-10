@@ -132,12 +132,23 @@ class FourRodTrap:
 def build_trap(config) -> FourRodTrap:
     """Construct a :class:`FourRodTrap` from a :class:`spinn.config.Config`."""
     exp = config.experiment
-    perturb_c = (0.0, 0.0, 0.0, 0.0)
-    perturb_r = (0.0, 0.0, 0.0, 0.0)
-    if exp.geometry == "perturbed_four_rod":
+    if exp.geometry == "circular_four_rod":
+        perturb_c = (0.0, 0.0, 0.0, 0.0)
+        perturb_r = (0.0, 0.0, 0.0, 0.0)
+    elif exp.geometry == "perturbed_four_rod":
         # mild asymmetry for the robustness/recovery stage (plan stage D)
         perturb_c = (0.06, -0.04, 0.03, -0.05)
         perturb_r = (0.05, -0.03, 0.04, -0.02)
+    elif exp.geometry == "hyperbolic":
+        raise NotImplementedError(
+            "geometry='hyperbolic' is not yet implemented; supported geometries: "
+            "['circular_four_rod', 'perturbed_four_rod']"
+        )
+    else:
+        raise ValueError(
+            f"unknown trap geometry {exp.geometry!r}; choose from "
+            "['circular_four_rod', 'perturbed_four_rod']"
+        )
     return FourRodTrap(
         r0=exp.r0,
         rod_radius=exp.rod_radius,
