@@ -26,7 +26,9 @@ CONFIG_DIR = Path(__file__).resolve().parent / "configs"
 class ExperimentSection:
     name: str = "joint_pig_four_rod"
     seed: int = 0
-    geometry: str = "circular_four_rod"  # or "hyperbolic", "perturbed_four_rod"
+    # Supported: "circular_four_rod", "perturbed_four_rod"
+    # ("hyperbolic" is not yet implemented).
+    geometry: str = "circular_four_rod"
     r0: float = 1.0
     rod_radius: float = 1.145
     outer_radius: float = 5.0
