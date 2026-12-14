@@ -61,6 +61,7 @@ class PhysicsBackendSection:
     pixel_num_grids: int = 16
     pixel_decoder_layers: int = 2
     pixel_decoder_width: int = 16
+    pixel_interpolation: str = "cosine"  # cosine | quintic
     # PIG
     K: int = 800
     feature_dim: int = 4

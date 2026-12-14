@@ -2,10 +2,9 @@
 
 This follows the official PIXEL reference implementation in
 ``external/PIXEL/network.py``: coordinates query learnable feature cells by
-smooth cosine interpolation, the multigrid/cell dimension is summed, and the
-resulting feature vector alone is decoded to the scalar field. The only SPINN
-adaptation is the coordinate normalization from Paul-trap physical coordinates
-``[-R_out, R_out]^2`` to PIXEL's expected ``[-1, 1]^2`` query coordinates.
+cosine interpolation by default, the multigrid/cell dimension is summed, and the
+resulting feature vector alone is decoded to the scalar field. SPINN normalizes
+physical coordinates to ``[-1, 1]^2`` and optionally uses a C² quintic kernel.
 """
 
 from __future__ import annotations
@@ -28,10 +27,14 @@ class PixelBackend(nn.Module):
         num_grids: int = 16,
         decoder_layers: int = 2,
         decoder_width: int = 16,
+        interpolation: str = "cosine",
     ) -> None:
         super().__init__()
         if grid_resolution < 2:
             raise ValueError("grid_resolution must be at least 2")
+        if interpolation not in ("cosine", "quintic"):
+            raise ValueError(f"unknown PIXEL interpolation {interpolation!r}, expected cosine or quintic")
+        self.interpolation = interpolation
         self.grid_resolution = grid_resolution
         self.num_grids = num_grids
         bound = float(outer_radius)
@@ -42,8 +45,11 @@ class PixelBackend(nn.Module):
         )
         self.decoder = DecoderMLP(feature_dim, layers=decoder_layers, width=decoder_width)
 
-    @staticmethod
-    def _cosine_kernel(weight: torch.Tensor) -> torch.Tensor:
+    def _kernel(self, weight: torch.Tensor) -> torch.Tensor:
+        if self.interpolation == "quintic":
+            # Both derivatives vanish at each endpoint, so adjacent cells
+            # agree through second order when computing the Laplace loss.
+            return weight**3 * (10.0 + weight * (6.0 * weight - 15.0))
         return 0.5 * (1.0 - torch.cos(torch.pi * weight))
 
     def _pixel_coords(self, points: torch.Tensor) -> torch.Tensor:
@@ -51,7 +57,7 @@ class PixelBackend(nn.Module):
         return 2.0 * unit - 1.0
 
     def _interpolate_one(self, grid: torch.Tensor, coords: torch.Tensor, offset: float) -> torch.Tensor:
-        """Official-style 2D cosine grid sampling for one cell grid."""
+        """Separable 2D interpolation for one cell grid."""
         res = self.grid_resolution
         scaled = ((coords + 1.0) / 2.0) * (res - 2) + offset
         ix = scaled[:, 0]
@@ -63,9 +69,9 @@ class PixelBackend(nn.Module):
             iy_top = torch.floor(iy)
             iy_bottom = iy_top + 1
 
-        dx_right = self._cosine_kernel(ix_right - ix)
+        dx_right = self._kernel(ix_right - ix)
         dx_left = 1.0 - dx_right
-        dy_bottom = self._cosine_kernel(iy_bottom - iy)
+        dy_bottom = self._kernel(iy_bottom - iy)
         dy_top = 1.0 - dy_bottom
 
         x0 = torch.clamp(ix_left, 0, res - 1).to(torch.long)

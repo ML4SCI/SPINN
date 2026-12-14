@@ -58,6 +58,8 @@ I also tested Coulomb-based scaling of the field and potential residuals; althou
 
 After the fixed-geometry checks, the backend experiments became more informative. For a symmetric fixed electrode, projecting PIG's final *output* onto the known fourfold voltage symmetry improved potential, electric-field, and small-harmonic errors in one matched test, while tying symmetry inside the Gaussian features was less reliable. The symmetry had to follow the electrodes, though: forcing fourfold symmetry onto an intentionally one-axis trap moved the predicted electrical null to the wrong place and produced 17.2% potential and 26.1% field error. PIG also needed an Adam-to-L-BFGS training stage before it consistently recovered the sign of the small higher harmonic.
 
+[Compare cosine and quintic PIXEL interpolation on a harmonic test problem](scripts/compare_pixel_interpolation.md).
+
 PIXEL raised a different question because its original cosine interpolation is continuously differentiable once, whereas a Laplace residual depends on second derivatives. A quintic interpolation that is smooth through the second derivative improved potential, field, and boundary error in one matched short run, although that experiment alone does not establish a general advantage. I later conditioned both representations on a varying circular-electrode radius, $u(z,d)$, and supplied the raw harmonic coefficients as training targets, because a field model that is useful for optimization must describe how the field changes with the geometry parameter $d$, not just fit one completed shape.
 
 ![In one held-out circular-geometry comparison, PIG has the smaller electric-field error while PIXEL has the smaller harmonic shape-derivative error.](blog_assets/pig_pixel_tradeoff_clean.png)
