@@ -26,6 +26,7 @@ def build_backend(config) -> nn.Module:
             num_grids=pb.pixel_num_grids,
             decoder_layers=pb.pixel_decoder_layers,
             decoder_width=pb.pixel_decoder_width,
+            interpolation=pb.pixel_interpolation,
         )
     if kind == "pig":
         return PigBackend(
