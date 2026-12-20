@@ -33,6 +33,7 @@ from .runtime import (
 FIXED_FIELDS = [
     "backend",
     "seed",
+    "run_id",
     "step",
     "loss_pde",
     "loss_bc",
@@ -101,6 +102,7 @@ def train_fixed(
             row = {
                 "backend": name,
                 "seed": exp.seed,
+                "run_id":run.run_id,
                 "step": step,
                 "loss_pde": float(l_pde.detach()),
                 "loss_bc": float(l_bc.detach()),
@@ -136,6 +138,7 @@ def train_fixed(
         {
             "backend": name,
             "seed": exp.seed,
+            "run_id":run.run_id,
             "step": total_steps,
             "loss_pde": last.get("loss_pde", float("nan")),
             "loss_bc": last.get("loss_bc", float("nan")),

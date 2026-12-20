@@ -39,6 +39,7 @@ from .runtime import (
 METRIC_FIELDS = [
     "backend",
     "seed",
+    "run_id"
     "step",
     "eta_pinn",
     "eta_fem",
@@ -62,6 +63,7 @@ METRIC_FIELDS = [
 CHECKPOINT_FIELDS = [
     "backend",
     "seed",
+    "run_id"
     "step",
     "checkpoint_path",
     "geometry_path",
@@ -247,6 +249,7 @@ def train_joint(
         row = {
             "backend": name,
             "seed": exp.seed,
+            "run_id":run.run_id,
             "step": step,
             "eta_pinn": eta_pinn,
             **{column: terms[term] for column, term in _LOSS_COLUMNS.items()},
@@ -270,6 +273,7 @@ def train_joint(
                 {
                     "backend": name,
                     "seed": exp.seed,
+                    "run_id":run.run_id,
                     "step": step,
                     "checkpoint_path": str(checkpoint_path),
                     "geometry_path": str(geom_path),

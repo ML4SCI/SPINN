@@ -9,6 +9,7 @@ import math
 import platform
 import subprocess
 import sys
+import uuid
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -193,9 +194,10 @@ def _git_value(*args: str) -> str | None:
 
 @dataclass
 class RunContext:
-    """Paths, timing, and provenance (``manifest.json``) for one fixed or joint run."""
+    """Paths, timing, and provenance  for one fixed or joint run."""
 
     mode: str
+    run_id: str
     directory: Path
     started_at: float
     manifest_path: Path
@@ -204,9 +206,10 @@ class RunContext:
     def create(
         cls, mode: str, config: Config, results_root: Path = RESULTS_ROOT
     ) -> RunContext:
+        run_id = uuid.uuid4().hex
         tag = f"{config.physics_backend.type}_seed{config.experiment.seed}"
-        directory = Path(results_root) / mode / tag
-        directory.mkdir(parents=True, exist_ok=True)
+        directory = Path(results_root) / mode / tag / run_id
+        directory.mkdir(parents=True, exist_ok=False)
         manifest_path = directory / "manifest.json"
         write_json(
             manifest_path,
@@ -224,7 +227,7 @@ class RunContext:
                 "config": config.to_dict(),
             },
         )
-        return cls(mode, directory, time.perf_counter(), manifest_path)
+        return cls(mode, run_id, directory, time.perf_counter(), manifest_path)
 
     @property
     def elapsed_seconds(self) -> float:
@@ -235,6 +238,7 @@ class RunContext:
         manifest = json.loads(self.manifest_path.read_text())
         manifest.update(
             status="complete",
+            run_id=self.run_id,
             finished_utc=datetime.now(timezone.utc).isoformat(),
             wall_time_sec=self.elapsed_seconds,
             **summary,

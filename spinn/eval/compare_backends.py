@@ -43,7 +43,7 @@ def summarize(metrics_csv: Path) -> dict:
     summary: dict[str, dict] = {}
     for backend, group in df.groupby("backend"):
         has_detj = "min_detJ" in group
-        finals = group.sort_values("step").groupby("seed").tail(1)
+        finals = group.sort_values("step").groupby(["seed","run_id"]).tail(1)
         valid = (
             group[group["min_detJ"].astype(float) > VALID_DETJ_EPS]
             if has_detj
