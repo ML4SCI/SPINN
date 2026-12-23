@@ -31,3 +31,32 @@ def test_fd_solver_recovers_clean_quadrupole():
     assert res["fem_fit_r2"] > 0.999
     assert res["fem_purity_c2"] > 0.95
     assert res["eta_fem"] > 0.0  # positive curvature toward the +V0/2 axis
+
+
+def test_mixed_harmonics_preserve_purity_across_coordinate_units():
+    theta = np.arange(64) * (2 * np.pi / 64)
+    z = np.concatenate([r * np.exp(1j * theta) for r in (0.1, 0.3, 0.5, 0.7)])
+    points = np.column_stack((z.real, z.imag))
+    # Include a constant offset and both angular components of the sixth order.
+    potential = 2 + (z**2 + (0.06 + 0.08j) * z**6).real
+    radius = 0.8
+    expected = 1 / (1 + 0.1 * radius**4)
+
+    for scale in (1, 10, 1e-3, 1e3):
+        result = harmonic_purity(points * scale, potential, radius=radius * scale)
+        np.testing.assert_allclose(result["purity_c2"], expected, rtol=1e-11)
+        np.testing.assert_allclose(result["c2"] * scale**2, 1, rtol=1e-11)
+        np.testing.assert_allclose(result["amplitudes"][6] * scale**6, 0.1, rtol=1e-11)
+
+
+def test_harmonic_purity_requires_positive_finite_radius():
+    for radius in (0, -1, np.inf, np.nan):
+        with np.testing.assert_raises_regex(ValueError, "positive and finite"):
+            harmonic_purity(np.zeros((1, 2)), np.zeros(1), radius=radius)
+
+
+def test_zero_field_has_zero_purity():
+    points = np.random.default_rng(42).uniform(-0.25, 0.25, (64, 2))
+    result = harmonic_purity(points, np.zeros(len(points)), radius=0.5)
+    assert result["purity_c2"] == 0.0
+    assert result["amplitudes"] == {2: 0.0, 4: 0.0, 6: 0.0}
