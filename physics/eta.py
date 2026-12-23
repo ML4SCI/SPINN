@@ -51,42 +51,38 @@ def harmonic_purity(
     radius: float,
     max_order: int = 6,
 ) -> dict:
-    """Cylindrical-harmonic amplitudes ``|c_m|`` of ``V(r, theta)`` near center.
+    """Fit even cylindrical harmonics within a positive reference radius R.
 
-    Fits ``V = sum_m r^m (a_m cos(m theta) + b_m sin(m theta))`` for even ``m``
-    up to ``max_order`` (the quadrupole is ``m = 2``) and reports the purity
-    ``|c2| / sum_m |c_m|``.
+    The basis uses (r/R)**m so fitted magnitudes are potential amplitudes
+    at R. Purity is |c2| R**2 / sum_m |c_m| R**m, excluding the constant.
+    The returned amplitudes and c2 retain their original coefficient units.
     """
+    radius = float(radius)
+    if not np.isfinite(radius) or radius <= 0:
+        raise ValueError("radius must be positive and finite")
     points = np.asarray(points, dtype=float)
     potential = np.asarray(potential, dtype=float).reshape(-1)
     keep = np.hypot(points[:, 0], points[:, 1]) <= radius
     points, potential = points[keep], potential[keep]
-    r = np.hypot(points[:, 0], points[:, 1])
+    r = np.hypot(points[:, 0], points[:, 1]) / radius
     theta = np.arctan2(points[:, 1], points[:, 0])
-    orders = list(range(0, max_order + 1, 2))
+    orders = range(2, max_order + 1, 2)
     cols = [np.ones_like(r)]
-    labels = ["const"]
     for m in orders:
-        if m == 0:
-            continue
         cols.append(r**m * np.cos(m * theta))
         cols.append(r**m * np.sin(m * theta))
-        labels += [f"a{m}", f"b{m}"]
     design = np.column_stack(cols)
     coef, *_ = np.linalg.lstsq(design, potential, rcond=None)
-    amps = {}
-    idx = 1
-    for m in orders:
-        if m == 0:
-            continue
-        a_m, b_m = coef[idx], coef[idx + 1]
-        amps[m] = float(np.hypot(a_m, b_m))
-        idx += 2
-    total = sum(amps.values()) or 1.0
+    at_radius = {
+        m: float(np.hypot(a, b))
+        for m, (a, b) in zip(orders, coef[1:].reshape(-1, 2))
+    }
+    amps = {m: value / radius**m for m, value in at_radius.items()}
+    total = sum(at_radius.values()) or 1.0
     return {
         "amplitudes": amps,
         "c2": amps.get(2, 0.0),
-        "purity_c2": float(amps.get(2, 0.0) / total),
+        "purity_c2": float(at_radius.get(2, 0.0) / total),
     }
 
 
