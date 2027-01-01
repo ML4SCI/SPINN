@@ -11,6 +11,11 @@ def _rod_centers_tensor(trap: FourRodTrap, like: torch.Tensor) -> torch.Tensor:
     return torch.as_tensor(centers, dtype=like.dtype, device=like.device)
 
 
+def _rod_radii_tensor(trap: FourRodTrap, like: torch.Tensor) -> torch.Tensor:
+    radii = [e.radius for e in trap.electrodes()]
+    return torch.as_tensor(radii, dtype=like.dtype, device=like.device)
+
+
 def design_mask(
     points: torch.Tensor,
     trap: FourRodTrap,
@@ -20,12 +25,13 @@ def design_mask(
     if band_width is None:
         band_width = 0.35 * trap.r0
     centers = _rod_centers_tensor(trap, points)  # (4, 2)
+    radii = _rod_radii_tensor(trap, points)  # (4,)
     diff = points.unsqueeze(1) - centers.unsqueeze(0)  # (N, 4, 2)
     dist2 = torch.sum(diff**2, dim=-1)  # (N, 4)
 
     # Smooth algebraic approximation to signed distance from each rod surface.
     # Unlike sqrt(dist2), this has finite second derivatives at rod centers.
-    surface = (dist2 - trap.rod_radius_abs**2) / (2.0 * trap.rod_radius_abs)
+    surface = (dist2 - radii**2) / (2.0 * radii)
     bumps = torch.exp(-(surface / band_width) ** 2)
     local_surface_collars = 1.0 - torch.prod(1.0 - bumps, dim=1)
 
